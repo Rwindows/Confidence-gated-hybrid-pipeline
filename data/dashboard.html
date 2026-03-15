@@ -1,0 +1,645 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stress Detection Pipeline - Results Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .stat-value {
+            font-size: 3em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 1.1em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .table-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow-x: auto;
+            margin-bottom: 30px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        tr:hover {
+            background-color: #f8f9ff;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        
+        .badge-stressed {
+            background-color: #fee;
+            color: #c33;
+        }
+        
+        .badge-not-stressed {
+            background-color: #efe;
+            color: #3c3;
+        }
+        
+        .badge-gpt4 {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .badge-clinicalbert {
+            background-color: #f3e5f5;
+            color: #7b1fa2;
+        }
+        
+        .confidence {
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .note-id {
+            font-family: monospace;
+            font-size: 0.85em;
+            color: #666;
+        }
+        
+        .details-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        
+        .detail-card {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .detail-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .reasoning {
+            color: #555;
+            line-height: 1.6;
+            margin: 10px 0;
+        }
+        
+        .phrases {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .phrase {
+            background: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: 2px solid #667eea;
+            color: #667eea;
+            font-size: 0.9em;
+        }
+        
+        .explanation {
+            background: #fff9e6;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .explanation-phrase {
+            background: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            display: inline-block;
+            border: 2px solid #ffc107;
+        }
+        
+        .score {
+            color: #666;
+            font-size: 0.85em;
+            margin-left: 5px;
+        }
+
+        .badge-none { background-color: #e8f5e9; color: #2e7d32; }
+        .badge-mild { background-color: #fffde7; color: #f9a825; }
+        .badge-moderate { background-color: #fff3e0; color: #e65100; }
+        .badge-severe { background-color: #fce4ec; color: #b71c1c; }
+
+        .spectrum-bar-wrap {
+            background: #eee;
+            border-radius: 8px;
+            height: 10px;
+            margin: 6px 0 2px 0;
+            width: 100%;
+        }
+        .spectrum-bar {
+            height: 10px;
+            border-radius: 8px;
+            transition: width 0.4s;
+        }
+        .severity-section {
+            background: #f0f4ff;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            border-left: 4px solid #5c6bc0;
+        }
+        .summary-text {
+            color: #444;
+            font-style: italic;
+            margin-top: 6px;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 Stress Detection Pipeline Dashboard</h1>
+            <p class="subtitle">Confidence-Gated Hybrid AI System with Explainability</p>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Predictions</div>
+                <div class="stat-value">10</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Stressed Cases</div>
+                <div class="stat-value">5</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Not Stressed</div>
+                <div class="stat-value">5</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Routed to GPT-4</div>
+                <div class="stat-value">3</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Stress Rate</div>
+                <div class="stat-value">50.0%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Coverage</div>
+                <div class="stat-value">70.0%</div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">🟢 None</div>
+                <div class="stat-value" style="color:#2e7d32">5</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">🟡 Mild</div>
+                <div class="stat-value" style="color:#f9a825">1</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">🟠 Moderate</div>
+                <div class="stat-value" style="color:#e65100">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">🔴 Severe</div>
+                <div class="stat-value" style="color:#b71c1c">4</div>
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <h2 style="margin-bottom: 20px; color: #667eea;">📊 Predictions Overview</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Note ID</th>
+                        <th>Stage-1 Prediction</th>
+                        <th>Confidence</th>
+                        <th>Routed to GPT-4</th>
+                        <th>Final Prediction</th>
+                        <th>Severity</th>
+                        <th>Final Stage</th>
+                    </tr>
+                </thead>
+                <tbody>
+
+                    <tr>
+                        <td class="note-id">Bernardo699_Trantow673_a39c5dd5-1337-83f...</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td class="confidence">0.8922</td>
+                        <td>❌ No</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td><span class="badge badge-severe">🔴 Severe</span></td>
+                        <td><span class="badge badge-gpt4">ClinicalBERT</span></td>
+                    </tr>
+
+                    <tr>
+                        <td class="note-id">Buffy238_Lekisha909_Rosenbaum794_627cf42...</td>
+                        <td><span class="badge badge-not-stressed">Not-Stressed</span></td>
+                        <td class="confidence">0.9184</td>
+                        <td>❌ No</td>
+                        <td><span class="badge badge-not-stressed">Not-Stressed</span></td>
+                        <td><span class="badge badge-none">🟢 None</span></td>
+                        <td><span class="badge badge-gpt4">ClinicalBERT</span></td>
+                    </tr>
+
+                    <tr>
+                        <td class="note-id">Carlo647_Moore224_e5c13c18-ab5e-1725-93b...</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td class="confidence">0.8921</td>
+                        <td>❌ No</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td><span class="badge badge-severe">🔴 Severe</span></td>
+                        <td><span class="badge badge-gpt4">ClinicalBERT</span></td>
+                    </tr>
+
+                    <tr>
+                        <td class="note-id">Charlyn749_Yost751_79ba62f3-206a-ce64-70...</td>
+                        <td><span class="badge badge-not-stressed">Not-Stressed</span></td>
+                        <td class="confidence">0.9552</td>
+                        <td>❌ No</td>
+                        <td><span class="badge badge-not-stressed">Not-Stressed</span></td>
+                        <td><span class="badge badge-none">🟢 None</span></td>
+                        <td><span class="badge badge-gpt4">ClinicalBERT</span></td>
+                    </tr>
+
+                    <tr>
+                        <td class="note-id">Clarence5_O'Hara248_e9307eeb-0143-9adb-d...</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td class="confidence">0.8251</td>
+                        <td>✅ Yes</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td><span class="badge badge-severe">🔴 Severe</span></td>
+                        <td><span class="badge badge-gpt4">GPT-4</span></td>
+                    </tr>
+
+                    <tr>
+                        <td class="note-id">Elsy53_Kuphal363_ebfa8876-3ac8-fcd7-a949...</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td class="confidence">0.8839</td>
+                        <td>✅ Yes</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td><span class="badge badge-mild">🟡 Mild</span></td>
+                        <td><span class="badge badge-gpt4">GPT-4</span></td>
+                    </tr>
+
+                    <tr>
+                        <td class="note-id">Ernie189_Rippin620_dc422bac-4986-fc8a-1f...</td>
+                        <td><span class="badge badge-not-stressed">Not-Stressed</span></td>
+                        <td class="confidence">0.9229</td>
+                        <td>❌ No</td>
+                        <td><span class="badge badge-not-stressed">Not-Stressed</span></td>
+                        <td><span class="badge badge-none">🟢 None</span></td>
+                        <td><span class="badge badge-gpt4">ClinicalBERT</span></td>
+                    </tr>
+
+                    <tr>
+                        <td class="note-id">Mariano761_Puga7_aa14a26a-276f-03ec-7e7b...</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td class="confidence">0.8964</td>
+                        <td>❌ No</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td><span class="badge badge-severe">🔴 Severe</span></td>
+                        <td><span class="badge badge-gpt4">ClinicalBERT</span></td>
+                    </tr>
+
+                    <tr>
+                        <td class="note-id">Natisha940_Dare640_8f2ed171-2e0d-69a8-58...</td>
+                        <td><span class="badge badge-not-stressed">Not-Stressed</span></td>
+                        <td class="confidence">0.9394</td>
+                        <td>❌ No</td>
+                        <td><span class="badge badge-not-stressed">Not-Stressed</span></td>
+                        <td><span class="badge badge-none">🟢 None</span></td>
+                        <td><span class="badge badge-gpt4">ClinicalBERT</span></td>
+                    </tr>
+
+                    <tr>
+                        <td class="note-id">Sarai636_Fannie183_Muller251_cfe00efc-89...</td>
+                        <td><span class="badge badge-stressed">Stressed</span></td>
+                        <td class="confidence">0.8901</td>
+                        <td>✅ Yes</td>
+                        <td><span class="badge badge-not-stressed">Not-Stressed</span></td>
+                        <td><span class="badge badge-none">🟢 None</span></td>
+                        <td><span class="badge badge-gpt4">GPT-4</span></td>
+                    </tr>
+
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="details-section">
+            <h2 style="margin-bottom: 20px; color: #667eea;">🔍 Detailed Results with Explanations</h2>
+
+            <div class="detail-card">
+                <h3>Result #1: Bernardo699_Trantow673_a39c5dd5-1337-83f2-fd65-22a...</h3>
+                <p><strong>Stage-1:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (Confidence: <span class="confidence">0.8922</span>)</p>
+                <p><strong>Final Decision:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (from ClinicalBERT)</p>
+
+                <div class="severity-section">
+                    <strong>📊 Severity Spectrum:</strong>
+                    <span class="badge badge-severe" style="margin-left:8px">🔴 Severe (9/10)</span>
+                    <div class="spectrum-bar-wrap">
+                        <div class="spectrum-bar" style="width:90%; background:#b71c1c;"></div>
+                    </div>
+                    <div class="summary-text"></div>
+                </div>
+
+                <div class="explanation">
+                    <strong>💡 Explainability (Integrated Gradients):</strong><br>
+                    <small>Top phrases that influenced the prediction:</small><br>
+<span class="explanation-phrase">medication review due ( situation ) 202<span class="score">(0.0405)</span></span><span class="explanation-phrase">- 05 : stress ( finding )<span class="score">(-0.0284)</span></span><span class="explanation-phrase">part - time employment ( finding )<span class="score">(0.0185)</span></span><br><small style="color: #666;">Convergence Delta: 0.000568</small></div></div>
+            <div class="detail-card">
+                <h3>Result #2: Buffy238_Lekisha909_Rosenbaum794_627cf421-1df4-b01...</h3>
+                <p><strong>Stage-1:</strong> <span class="badge badge-not-stressed">Not-Stressed</span> 
+                   (Confidence: <span class="confidence">0.9184</span>)</p>
+                <p><strong>Final Decision:</strong> <span class="badge badge-not-stressed">Not-Stressed</span> 
+                   (from ClinicalBERT)</p>
+
+                <div class="severity-section">
+                    <strong>📊 Severity Spectrum:</strong>
+                    <span class="badge badge-none" style="margin-left:8px">🟢 None (1/10)</span>
+                    <div class="spectrum-bar-wrap">
+                        <div class="spectrum-bar" style="width:10%; background:#2e7d32;"></div>
+                    </div>
+                    <div class="summary-text"></div>
+                </div>
+
+                <div class="explanation">
+                    <strong>💡 Explainability (Integrated Gradients):</strong><br>
+                    <small>Top phrases that influenced the prediction:</small><br>
+<span class="explanation-phrase">] of blood by automated count 46<span class="score">(0.1538)</span></span><span class="explanation-phrase">in blood by automated count 6 .<span class="score">(0.1004)</span></span><span class="explanation-phrase">red blood cells by automated count 94<span class="score">(0.0749)</span></span><br><small style="color: #666;">Convergence Delta: 0.383461</small></div></div>
+            <div class="detail-card">
+                <h3>Result #3: Carlo647_Moore224_e5c13c18-ab5e-1725-93b7-73ba39e0...</h3>
+                <p><strong>Stage-1:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (Confidence: <span class="confidence">0.8921</span>)</p>
+                <p><strong>Final Decision:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (from ClinicalBERT)</p>
+
+                <div class="severity-section">
+                    <strong>📊 Severity Spectrum:</strong>
+                    <span class="badge badge-severe" style="margin-left:8px">🔴 Severe (9/10)</span>
+                    <div class="spectrum-bar-wrap">
+                        <div class="spectrum-bar" style="width:90%; background:#b71c1c;"></div>
+                    </div>
+                    <div class="summary-text"></div>
+                </div>
+
+                <div class="explanation">
+                    <strong>💡 Explainability (Integrated Gradients):</strong><br>
+                    <small>Top phrases that influenced the prediction:</small><br>
+<span class="explanation-phrase">09 : limited social contact ( finding<span class="score">(0.0395)</span></span><span class="explanation-phrase">: full - time employment ( finding<span class="score">(-0.0129)</span></span><span class="explanation-phrase">07 - : stress ( finding )<span class="score">(-0.0087)</span></span><br><small style="color: #666;">Convergence Delta: 0.009287</small></div></div>
+            <div class="detail-card">
+                <h3>Result #4: Charlyn749_Yost751_79ba62f3-206a-ce64-70b8-bfebc17...</h3>
+                <p><strong>Stage-1:</strong> <span class="badge badge-not-stressed">Not-Stressed</span> 
+                   (Confidence: <span class="confidence">0.9552</span>)</p>
+                <p><strong>Final Decision:</strong> <span class="badge badge-not-stressed">Not-Stressed</span> 
+                   (from ClinicalBERT)</p>
+
+                <div class="severity-section">
+                    <strong>📊 Severity Spectrum:</strong>
+                    <span class="badge badge-none" style="margin-left:8px">🟢 None (1/10)</span>
+                    <div class="spectrum-bar-wrap">
+                        <div class="spectrum-bar" style="width:10%; background:#2e7d32;"></div>
+                    </div>
+                    <div class="summary-text"></div>
+                </div>
+
+                <div class="explanation">
+                    <strong>💡 Explainability (Integrated Gradients):</strong><br>
+                    <small>Top phrases that influenced the prediction:</small><br>
+<span class="explanation-phrase">blood by automated count 10 . 4<span class="score">(0.0471)</span></span><span class="explanation-phrase">blood by automated count 4 . 9<span class="score">(0.0352)</span></span><span class="explanation-phrase">blood by automated count 42 . 5<span class="score">(0.0232)</span></span><br><small style="color: #666;">Convergence Delta: 0.029069</small></div></div>
+            <div class="detail-card">
+                <h3>Result #5: Clarence5_O'Hara248_e9307eeb-0143-9adb-d955-717b4c...</h3>
+                <p><strong>Stage-1:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (Confidence: <span class="confidence">0.8251</span>)</p>
+                <p><strong>Final Decision:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (from GPT-4)</p>
+
+                <div class="severity-section">
+                    <strong>📊 Severity Spectrum:</strong>
+                    <span class="badge badge-severe" style="margin-left:8px">🔴 Severe (9/10)</span>
+                    <div class="spectrum-bar-wrap">
+                        <div class="spectrum-bar" style="width:90%; background:#b71c1c;"></div>
+                    </div>
+                    <div class="summary-text"></div>
+                </div>
+
+                <div class="reasoning">
+                    <strong>🤖 GPT-4 Reasoning:</strong><br>
+                    The patient has a PHQ-9 score of 20, indicating severe depression, and is also identified as a victim of intimate partner abuse, which contributes to the overall severity of psychological stress.
+                </div>
+<div class="phrases"><strong>Supporting Phrases:</strong> <span class="phrase">Victim of intimate partner abuse</span><span class="phrase">Severe anxiety (panic)</span><span class="phrase">Stress (finding)</span></div>
+                <div class="explanation">
+                    <strong>💡 Explainability (Integrated Gradients):</strong><br>
+                    <small>Top phrases that influenced the prediction:</small><br>
+<span class="explanation-phrase">not in labor force ( finding )<span class="score">(0.0608)</span></span><span class="explanation-phrase">violence in the environment ( finding )<span class="score">(0.0423)</span></span><span class="explanation-phrase">not in labor force ( finding )<span class="score">(0.0181)</span></span><br><small style="color: #666;">Convergence Delta: 0.039795</small></div></div>
+            <div class="detail-card">
+                <h3>Result #6: Elsy53_Kuphal363_ebfa8876-3ac8-fcd7-a949-4d4b5d721...</h3>
+                <p><strong>Stage-1:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (Confidence: <span class="confidence">0.8839</span>)</p>
+                <p><strong>Final Decision:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (from GPT-4)</p>
+
+                <div class="severity-section">
+                    <strong>📊 Severity Spectrum:</strong>
+                    <span class="badge badge-mild" style="margin-left:8px">🟡 Mild (4/10)</span>
+                    <div class="spectrum-bar-wrap">
+                        <div class="spectrum-bar" style="width:40%; background:#f9a825;"></div>
+                    </div>
+                    <div class="summary-text"></div>
+                </div>
+
+                <div class="reasoning">
+                    <strong>🤖 GPT-4 Reasoning:</strong><br>
+                    The PHQ-9 score of 3.0 and GAD-7 score of 4.0 indicate mild psychological stress, with symptoms such as mild worry and some sleep disruption.
+                </div>
+<div class="phrases"><strong>Supporting Phrases:</strong> <span class="phrase">Mild worry</span><span class="phrase">some sleep disruption</span><span class="phrase">work-related stress</span></div>
+                <div class="explanation">
+                    <strong>💡 Explainability (Integrated Gradients):</strong><br>
+                    <small>Top phrases that influenced the prediction:</small><br>
+<span class="explanation-phrase">full - time employment ( finding )<span class="score">(0.0258)</span></span><span class="explanation-phrase">15 : normal pregnancy ( finding )<span class="score">(0.0131)</span></span><span class="explanation-phrase">part - time employment ( finding )<span class="score">(0.0118)</span></span><br><small style="color: #666;">Convergence Delta: 0.316492</small></div></div>
+            <div class="detail-card">
+                <h3>Result #7: Ernie189_Rippin620_dc422bac-4986-fc8a-1f4a-b303442...</h3>
+                <p><strong>Stage-1:</strong> <span class="badge badge-not-stressed">Not-Stressed</span> 
+                   (Confidence: <span class="confidence">0.9229</span>)</p>
+                <p><strong>Final Decision:</strong> <span class="badge badge-not-stressed">Not-Stressed</span> 
+                   (from ClinicalBERT)</p>
+
+                <div class="severity-section">
+                    <strong>📊 Severity Spectrum:</strong>
+                    <span class="badge badge-none" style="margin-left:8px">🟢 None (1/10)</span>
+                    <div class="spectrum-bar-wrap">
+                        <div class="spectrum-bar" style="width:10%; background:#2e7d32;"></div>
+                    </div>
+                    <div class="summary-text"></div>
+                </div>
+
+                <div class="explanation">
+                    <strong>💡 Explainability (Integrated Gradients):</strong><br>
+                    <small>Top phrases that influenced the prediction:</small><br>
+<span class="explanation-phrase">blood by automated count 4 . 9<span class="score">(0.1199)</span></span><span class="explanation-phrase">- blood by automated count - le<span class="score">(0.0954)</span></span><span class="explanation-phrase">in blood by automated count 9 .<span class="score">(0.0770)</span></span><br><small style="color: #666;">Convergence Delta: 0.205250</small></div></div>
+            <div class="detail-card">
+                <h3>Result #8: Mariano761_Puga7_aa14a26a-276f-03ec-7e7b-ccf6c9a3e...</h3>
+                <p><strong>Stage-1:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (Confidence: <span class="confidence">0.8964</span>)</p>
+                <p><strong>Final Decision:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (from ClinicalBERT)</p>
+
+                <div class="severity-section">
+                    <strong>📊 Severity Spectrum:</strong>
+                    <span class="badge badge-severe" style="margin-left:8px">🔴 Severe (9/10)</span>
+                    <div class="spectrum-bar-wrap">
+                        <div class="spectrum-bar" style="width:90%; background:#b71c1c;"></div>
+                    </div>
+                    <div class="summary-text"></div>
+                </div>
+
+                <div class="explanation">
+                    <strong>💡 Explainability (Integrated Gradients):</strong><br>
+                    <small>Top phrases that influenced the prediction:</small><br>
+<span class="explanation-phrase">: leaking dental filling ( finding )<span class="score">(-0.0314)</span></span><span class="explanation-phrase">full - time employment ( finding )<span class="score">(0.0103)</span></span><span class="explanation-phrase">full - time employment ( finding )<span class="score">(0.0069)</span></span><br><small style="color: #666;">Convergence Delta: 0.446657</small></div></div>
+            <div class="detail-card">
+                <h3>Result #9: Natisha940_Dare640_8f2ed171-2e0d-69a8-585a-1da0d1b...</h3>
+                <p><strong>Stage-1:</strong> <span class="badge badge-not-stressed">Not-Stressed</span> 
+                   (Confidence: <span class="confidence">0.9394</span>)</p>
+                <p><strong>Final Decision:</strong> <span class="badge badge-not-stressed">Not-Stressed</span> 
+                   (from ClinicalBERT)</p>
+
+                <div class="severity-section">
+                    <strong>📊 Severity Spectrum:</strong>
+                    <span class="badge badge-none" style="margin-left:8px">🟢 None (1/10)</span>
+                    <div class="spectrum-bar-wrap">
+                        <div class="spectrum-bar" style="width:10%; background:#2e7d32;"></div>
+                    </div>
+                    <div class="summary-text"></div>
+                </div>
+
+                <div class="explanation">
+                    <strong>💡 Explainability (Integrated Gradients):</strong><br>
+                    <small>Top phrases that influenced the prediction:</small><br>
+<span class="explanation-phrase">in blood by automated count 3 .<span class="score">(0.0712)</span></span><span class="explanation-phrase">] by automated count 30 . 7<span class="score">(0.0709)</span></span><span class="explanation-phrase">of blood by automated count 46 .<span class="score">(0.0438)</span></span><br><small style="color: #666;">Convergence Delta: -0.013340</small></div></div>
+            <div class="detail-card">
+                <h3>Result #10: Sarai636_Fannie183_Muller251_cfe00efc-89ed-ada3-37...</h3>
+                <p><strong>Stage-1:</strong> <span class="badge badge-stressed">Stressed</span> 
+                   (Confidence: <span class="confidence">0.8901</span>)</p>
+                <p><strong>Final Decision:</strong> <span class="badge badge-not-stressed">Not-Stressed</span> 
+                   (from GPT-4)</p>
+
+                <div class="severity-section">
+                    <strong>📊 Severity Spectrum:</strong>
+                    <span class="badge badge-none" style="margin-left:8px">🟢 None (1/10)</span>
+                    <div class="spectrum-bar-wrap">
+                        <div class="spectrum-bar" style="width:10%; background:#2e7d32;"></div>
+                    </div>
+                    <div class="summary-text"></div>
+                </div>
+
+                <div class="reasoning">
+                    <strong>🤖 GPT-4 Reasoning:</strong><br>
+                    The PHQ-9 and GAD-7 scores indicate no significant depression or anxiety symptoms, suggesting no current psychological stress.
+                </div>
+<div class="phrases"><strong>Supporting Phrases:</strong> <span class="phrase">No current mental health diagnoses</span><span class="phrase">Routine physical visit only</span><span class="phrase">Historical stress finding that is resolved</span></div>
+                <div class="explanation">
+                    <strong>💡 Explainability (Integrated Gradients):</strong><br>
+                    <small>Top phrases that influenced the prediction:</small><br>
+<span class="explanation-phrase">full - time employment ( finding )<span class="score">(-0.0810)</span></span><span class="explanation-phrase">full - time employment ( finding )<span class="score">(-0.0597)</span></span><span class="explanation-phrase">review due ( situation ) 2018 -<span class="score">(0.0158)</span></span><br><small style="color: #666;">Convergence Delta: 0.456566</small></div></div>
+        </div>
+    </div>
+</body>
+</html>
